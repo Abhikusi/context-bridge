@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContextBridge</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <span class="logo-dot"></span>
+        <div>
+          <h1>ContextBridge</h1>
+          <p class="subtitle">Zero-loss LLM chat continuation</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="companion-btn" class="pill pill-offline" title="Open Local Companion Dashboard">
+          <span class="pill-dot"></span>
+          <span id="companion-label">Local</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="capture-bar">
+      <button id="capture-btn" class="btn btn-secondary">
+        Read Active Chat
+      </button>
+      <span id="capture-status" class="status-text">Ready to capture tab</span>
+    </section>
+
+    <section id="stats-card" class="card hidden">
+      <div class="card-title-row">
+        <strong id="chat-title" class="chat-title">Untitled Chat</strong>
+        <span id="provider-badge" class="badge">unknown</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat">
+          <span class="stat-label">Turns</span>
+          <span id="stat-turns" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Code Blocks</span>
+          <span id="stat-code" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Raw Tokens</span>
+          <span id="stat-raw-tokens" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Capsule Tokens</span>
+          <span id="stat-capsule-tokens" class="stat-value">0</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field-row">
+        <label for="mode-select">Capsule Mode</label>
+        <select id="mode-select">
+          <option value="smart">Smart Lossless Capsule</option>
+          <option value="verbatim">Full Verbatim Transcript</option>
+          <option value="chunked">Chunked Transfer (Ultra-Long)</option>
+        </select>
+      </div>
+
+      <div class="field-row two-col">
+        <div>
+          <label for="recent-turns">Recent Verbatim Turns</label>
+          <input id="recent-turns" type="number" min="1" max="50" value="6" />
+        </div>
+        <div>
+          <label for="target-select">Continue In</label>
+          <select id="target-select">
+            <option value="same">Same LLM (New Chat)</option>
+            <option value="chatgpt">ChatGPT</option>
+            <option value="claude">Claude</option>
+            <option value="gemini">Gemini</option>
+            <option value="aistudio">Google AI Studio</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="perplexity">Perplexity</option>
+            <option value="grok">Grok</option>
+            <option value="clipboard">Clipboard Only</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label for="followup-input">Next Instruction (Optional)</label>
+        <input
+          id="followup-input"
+          type="text"
+          placeholder="e.g., Continue implementing the auth middleware..."
+        />
+      </div>
+
+      <div class="checkbox-row">
+        <label class="checkbox-label">
+          <input id="ai-distill-toggle" type="checkbox" />
+          <span>AI-distill older turns (requires Companion API key)</span>
+        </label>
+        <label class="checkbox-label">
+          <input id="auto-submit-toggle" type="checkbox" />
+          <span>Auto-submit in new chat</span>
+        </label>
+      </div>
+    </section>
+
+    <section id="chunk-nav" class="card hidden">
+      <div class="chunk-header">
+        <span>Chunked Parts (<span id="chunk-count">0</span>)</span>
+        <span class="chunk-hint">Paste sequentially into new chat</span>
+      </div>
+      <div id="chunk-buttons" class="chunk-buttons"></div>
+    </section>
+
+    <section class="actions">
+      <button id="continue-btn" class="btn btn-primary" disabled>
+        Continue in New Chat
+      </button>
+      <button id="copy-btn" class="btn btn-ghost" disabled title="Copy Capsule">
+        Copy
+      </button>
+      <button id="download-btn" class="btn btn-ghost" disabled title="Download Markdown">
+        .md
+      </button>
+    </section>
+
+    <details id="preview-details" class="preview-details">
+      <summary>Preview Generated Capsule</summary>
+      <pre id="capsule-preview" class="preview-box"></pre>
+    </details>
+
+    <div id="feedback-banner" class="banner hidden"></div>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

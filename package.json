@@ -1,0 +1,14 @@
+{
+  "name": "context-bridge",
+  "version": "1.0.0",
+  "description": "Read ongoing LLM browser chats and continue them in a new chat or different model without losing context.",
+  "type": "module",
+  "scripts": {
+    "start": "node companion/server.mjs",
+    "mcp": "node companion/mcp.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

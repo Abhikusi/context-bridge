@@ -1,0 +1,15 @@
+node_modules/
+
+# Local conversation archive and settings may contain private chats or API keys.
+/data/
+
+# Extension signing key and locally packaged build.
+*.pem
+*.crx
+
+# Local secrets and machine-specific files.
+.env
+.env.*
+!.env.example
+.DS_Store
+.vscode/

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContextBridge Companion — Lossless Chat Archive</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="logo-dot"></span>
+          <div>
+            <h1>ContextBridge</h1>
+            <p>Companion Archive</p>
+          </div>
+        </div>
+        <div class="sidebar-actions">
+          <button id="open-import-btn" class="btn btn-primary btn-sm">+ Import</button>
+          <button id="open-settings-btn" class="btn btn-ghost btn-sm">Settings</button>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input id="search-input" type="search" placeholder="Search chats or code snippets..." />
+        <select id="provider-filter">
+          <option value="all">All LLMs</option>
+          <option value="chatgpt">ChatGPT</option>
+          <option value="claude">Claude</option>
+          <option value="gemini">Gemini</option>
+          <option value="aistudio">AI Studio</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="perplexity">Perplexity</option>
+          <option value="universal">Other</option>
+        </select>
+      </div>
+
+      <div id="search-results-section" class="search-results hidden">
+        <div class="section-label">Turn Matches</div>
+        <div id="search-results-list" class="list"></div>
+      </div>
+
+      <div class="section-label">Archived Conversations (<span id="conv-count">0</span>)</div>
+      <div id="conv-list" class="list"></div>
+    </aside>
+
+    <main class="main">
+      <div id="empty-state" class="empty-state">
+        <h2>No conversation selected</h2>
+        <p>
+          Capture any ongoing chat with the <strong>ContextBridge Chrome Extension</strong>, or click
+          <strong>+ Import</strong> to paste a transcript or ChatGPT/Claude JSON export.
+        </p>
+      </div>
+
+      <div id="workspace" class="workspace hidden">
+        <header class="workspace-header">
+          <div>
+            <div class="title-row">
+              <h2 id="detail-title">Conversation</h2>
+              <span id="detail-provider" class="badge">unknown</span>
+            </div>
+            <p id="detail-meta" class="meta-line"></p>
+          </div>
+          <div class="header-btns">
+            <button id="delete-conv-btn" class="btn btn-danger btn-sm">Delete</button>
+          </div>
+        </header>
+
+        <section class="capsule-panel card">
+          <div class="panel-controls">
+            <label>
+              Mode
+              <select id="cap-mode">
+                <option value="smart">Smart Lossless Capsule</option>
+                <option value="verbatim">Full Verbatim</option>
+                <option value="chunked">Chunked Transfer</option>
+              </select>
+            </label>
+            <label>
+              Recent Verbatim Turns
+              <input id="cap-recent" type="number" min="1" max="50" value="6" />
+            </label>
+            <label>
+              Follow-up Instruction
+              <input id="cap-followup" type="text" placeholder="Optional next task..." />
+            </label>
+            <label class="inline-check">
+              <input id="cap-distill" type="checkbox" />
+              <span>AI-Distill Older Turns</span>
+            </label>
+            <button id="rebuild-btn" class="btn btn-secondary">Build Capsule</button>
+            <button id="copy-capsule-btn" class="btn btn-primary">Copy Capsule</button>
+            <button id="download-capsule-btn" class="btn btn-ghost">Download .md</button>
+          </div>
+          <div id="cap-stats" class="cap-stats"></div>
+          <pre id="cap-output" class="capsule-output"></pre>
+        </section>
+
+        <section class="transcript-panel card">
+          <h3>Full Verbatim Archive</h3>
+          <div id="turns-container" class="turns-container"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Import Modal -->
+  <dialog id="import-modal" class="modal">
+    <form method="dialog" class="modal-card">
+      <div class="modal-header">
+        <h3>Import Chat Transcript or Export JSON</h3>
+        <button id="close-import-btn" type="button" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <div class="modal-body">
+        <label>
+          Title (optional)
+          <input id="import-title" type="text" placeholder="e.g., Auth Service Refactor" />
+        </label>
+        <label>
+          Source LLM
+          <select id="import-provider">
+            <option value="chatgpt">ChatGPT</option>
+            <option value="claude">Claude</option>
+            <option value="gemini">Gemini</option>
+            <option value="universal">Other / Generic</option>
+          </select>
+        </label>
+        <label>
+          Paste Transcript (<code>User: ... / Assistant: ...</code>) or ChatGPT/Claude JSON
+          <textarea id="import-text" rows="10" placeholder="User: Help me build...\nAssistant: Sure..."></textarea>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button id="submit-import-btn" type="button" class="btn btn-primary">Import & Build Capsule</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings Modal -->
+  <dialog id="settings-modal" class="modal">
+    <form method="dialog" class="modal-card">
+      <div class="modal-header">
+        <h3>Optional AI Distillation Settings (BYOK)</h3>
+        <button id="close-settings-btn" type="button" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint">
+          ContextBridge works 100% deterministically without an API key. Adding a key enables optional AI-distilled summaries for ultra-long chats (stored locally in <code>data/settings.json</code>).
+        </p>
+        <label>
+          Provider
+          <select id="set-provider">
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="gemini">Google Gemini</option>
+          </select>
+        </label>
+        <label>
+          Model (optional override)
+          <input id="set-model" type="text" placeholder="e.g., gpt-4o-mini, claude-3-5-haiku-latest, gemini-2.0-flash" />
+        </label>
+        <label>
+          API Key <span id="set-key-status" class="hint"></span>
+          <input id="set-apikey" type="password" placeholder="Paste new API key (leave blank to keep existing)" />
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button id="save-settings-btn" type="button" class="btn btn-primary">Save Settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
